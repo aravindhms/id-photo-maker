@@ -2,6 +2,10 @@
 
 A 100% client-side, single-page HTML5 `<canvas>` utility for cropping portrait photos to official biometric ID standards and tiling crisp 300 DPI copies onto standard print sheets (`A5`, `4×6 in`, `A4`).
 
+**Live Demo:** https://id-photo-maker-six.vercel.app
+
+![Passport & ID Photo Sheet Tiler — Split View Workspace](assets/preview.png)
+
 ## Features
 
 - **100% Local & Private:** Photos are processed strictly in the browser—never uploaded to any server.
