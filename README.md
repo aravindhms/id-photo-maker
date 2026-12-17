@@ -17,6 +17,7 @@ A 100% client-side, single-page HTML5 `<canvas>` utility for cropping portrait p
   - PAN Card / Stamp Size (`25 × 35 mm`)
   - Custom width/height in `mm`
 - **Interactive Biometric Cropper:** Drag-to-pan, wheel-to-zoom, arrow-key nudging, fine straighten (`-10°` to `+10°` in `0.1°` increments), horizontal flip, and toggleable non-printing alignment guides.
+- **Automatic Background Replacement:** Replace backgrounds locally in-browser using either an on-device MediaPipe AI Portrait Mask (`selfie_segmenter` WASM) or a zero-network Offline Wall Cutout fallback, with Pure White, Studio Off-White, Light Blue, Passport Blue, or custom color swatches plus mask cutoff and edge softness controls.
 - **Tone & Studio Polish:** Brightness, Contrast, Warmth/White Balance, and subtle 3×3 unsharp print sharpening.
 - **Print Sheet Layout Engine:** Auto-optimized or manual orientation for `A5`, `4×6 in`, and `A4`, configurable gap/margin, `0.5pt` borders, and two cut-guide modes (`Mid-Gutter Scissor Lines` and `Exact Photo Edges`).
 - **300 DPI Print & Export:** Lossless PNG (with `pHYs` 300 DPI metadata), 98% JPEG (with JFIF 300 DPI metadata), and exact-millimeter `window.print()` / PDF output.

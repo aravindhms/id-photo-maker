@@ -523,6 +523,52 @@
       padding: 2px;
       gap: 2px;
     }
+
+    /* Background Color Swatches */
+    .bg-swatches {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .bg-swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid var(--border-strong);
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+      position: relative;
+      flex-shrink: 0;
+    }
+    .bg-swatch:hover {
+      transform: scale(1.08);
+    }
+    .bg-swatch.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.35);
+    }
+    .bg-color-input {
+      width: 26px;
+      height: 26px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      background: #1A1A1A;
+      padding: 2px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .bg-hex-chip {
+      margin-left: auto;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+    .bg-note {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
     .segmented button {
       border: none;
       background: transparent;
@@ -1106,10 +1152,69 @@
           </div>
         </section>
 
-        <!-- 4. QUICK TONE & STUDIO POLISH -->
+        <!-- 4. AUTOMATIC BACKGROUND REPLACEMENT -->
+        <section class="panel" aria-labelledby="sec-bg">
+          <div class="panel-header">
+            <h2 class="panel-title" id="sec-bg">4. Background Replace</h2>
+            <span class="panel-badge" id="bgStatusBadge">Off</span>
+          </div>
+
+          <label class="toggle-row">
+            <span class="toggle-label">Auto Remove &amp; Replace BG</span>
+            <span class="switch">
+              <input type="checkbox" id="toggleBgReplace" />
+              <span class="switch-slider"></span>
+            </span>
+          </label>
+
+          <div id="bgControlsWrap" style="display: none; flex-direction: column; gap: 10px;">
+            <div class="field">
+              <label class="field-label-row" for="bgEngineSelect"><span>Segmentation Engine</span></label>
+              <select id="bgEngineSelect">
+                <option value="auto">Auto (AI Mask + Offline Fallback)</option>
+                <option value="ai">AI Portrait Mask (In-Browser WASM)</option>
+                <option value="local">Offline Wall Cutout (Zero Network)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <span class="field-label-row"><span>Studio Background</span></span>
+              <div class="bg-swatches" id="bgSwatches">
+                <button type="button" class="bg-swatch active" data-color="#FFFFFF" style="background: #FFFFFF;" title="Pure White (#FFFFFF)" aria-label="Pure White"></button>
+                <button type="button" class="bg-swatch" data-color="#F3F5F8" style="background: #F3F5F8;" title="Studio Off-White (#F3F5F8)" aria-label="Studio Off-White"></button>
+                <button type="button" class="bg-swatch" data-color="#DCEBFF" style="background: #DCEBFF;" title="Light Blue (#DCEBFF)" aria-label="Light Blue"></button>
+                <button type="button" class="bg-swatch" data-color="#2563EB" style="background: #2563EB;" title="Passport Blue (#2563EB)" aria-label="Passport Blue"></button>
+                <input type="color" id="bgColorPicker" class="bg-color-input" value="#FFFFFF" title="Custom background color" aria-label="Custom background color" />
+                <span class="bg-hex-chip" id="bgHexChip">#FFFFFF</span>
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="field-label-row">
+                <label for="bgSensitivitySlider">Mask Cutoff / Refine</label>
+                <span class="field-value" id="bgSensitivityVal">0</span>
+              </div>
+              <input type="range" id="bgSensitivitySlider" min="-25" max="25" step="1" value="0" />
+            </div>
+
+            <div class="field">
+              <div class="field-label-row">
+                <label for="bgFeatherSlider">Edge Softness</label>
+                <span class="field-value" id="bgFeatherVal">1.2 px</span>
+              </div>
+              <input type="range" id="bgFeatherSlider" min="0" max="4" step="0.2" value="1.2" />
+            </div>
+
+            <div class="bg-note" id="bgNote">
+              Processed locally in browser &middot; Photos never leave your device.
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. QUICK TONE & STUDIO POLISH -->
         <section class="panel" aria-labelledby="sec-tone">
           <div class="panel-header">
-            <h2 class="panel-title" id="sec-tone">4. Tone &amp; Studio Polish</h2>
+            <h2 class="panel-title" id="sec-tone">5. Tone &amp; Studio Polish</h2>
             <button type="button" class="btn-ghost" id="resetToneBtn">Reset</button>
           </div>
 
@@ -1146,10 +1251,10 @@
           </label>
         </section>
 
-        <!-- 5. PRINT PAPER & TILING LAYOUT ENGINE -->
+        <!-- 6. PRINT PAPER & TILING LAYOUT ENGINE -->
         <section class="panel" aria-labelledby="sec-sheet">
           <div class="panel-header">
-            <h2 class="panel-title" id="sec-sheet">5. Print Paper &amp; Tiling</h2>
+            <h2 class="panel-title" id="sec-sheet">6. Print Paper &amp; Tiling</h2>
             <span class="panel-badge" id="gridBadge">5&times;3</span>
           </div>
 
@@ -1394,6 +1499,18 @@
         warmth: 0,
         sharpen: false,
 
+        // Automatic Background Replacement
+        bgReplace: false,
+        bgEngine: "auto", // "auto" | "ai" | "local"
+        bgColor: "#FFFFFF",
+        bgSensitivity: 0,
+        bgFeather: 1.2,
+        localRawMask: null,      // { w, h, scores: Float32Array }
+        aiRawMask: null,         // { w, h, scores: Float32Array }
+        activeMaskCanvas: null,
+        activeBgEngineUsed: "",
+        bgJobToken: 0,
+
         // Print Sheet & Tiling
         paperKey: "a5",
         orientationMode: "auto", // "auto" | "portrait" | "landscape"
@@ -1445,6 +1562,19 @@
         warmthVal: document.getElementById("warmthVal"),
         toggleSharpen: document.getElementById("toggleSharpen"),
         resetToneBtn: document.getElementById("resetToneBtn"),
+
+        bgStatusBadge: document.getElementById("bgStatusBadge"),
+        toggleBgReplace: document.getElementById("toggleBgReplace"),
+        bgControlsWrap: document.getElementById("bgControlsWrap"),
+        bgEngineSelect: document.getElementById("bgEngineSelect"),
+        bgSwatches: document.getElementById("bgSwatches"),
+        bgColorPicker: document.getElementById("bgColorPicker"),
+        bgHexChip: document.getElementById("bgHexChip"),
+        bgSensitivitySlider: document.getElementById("bgSensitivitySlider"),
+        bgSensitivityVal: document.getElementById("bgSensitivityVal"),
+        bgFeatherSlider: document.getElementById("bgFeatherSlider"),
+        bgFeatherVal: document.getElementById("bgFeatherVal"),
+        bgNote: document.getElementById("bgNote"),
 
         paperSelect: document.getElementById("paperSelect"),
         orientationSegmented: document.getElementById("orientationSegmented"),
@@ -1915,6 +2045,435 @@
         return outCanvas;
       }
 
+      /* =======================================================================
+         6A. AUTOMATIC BACKGROUND REPLACEMENT (OFFLINE GEODESIC + IN-BROWSER AI)
+         ======================================================================= */
+      let aiSegmenterPromise = null;
+      let aiSegmenterInstance = null;
+
+      async function getAiSegmenter() {
+        if (aiSegmenterInstance) return aiSegmenterInstance;
+        if (aiSegmenterPromise) return aiSegmenterPromise;
+
+        aiSegmenterPromise = (async () => {
+          const visionPkg = await import(
+            "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs"
+          );
+          const { FilesetResolver, ImageSegmenter } = visionPkg;
+          const vision = await FilesetResolver.forVisionTasks(
+            "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+          );
+          const modelUrl =
+            "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite";
+          try {
+            aiSegmenterInstance = await ImageSegmenter.createFromOptions(vision, {
+              baseOptions: { modelAssetPath: modelUrl, delegate: "GPU" },
+              runningMode: "IMAGE",
+              outputCategoryMask: false,
+              outputConfidenceMasks: true
+            });
+          } catch (_) {
+            aiSegmenterInstance = await ImageSegmenter.createFromOptions(vision, {
+              baseOptions: { modelAssetPath: modelUrl, delegate: "CPU" },
+              runningMode: "IMAGE",
+              outputCategoryMask: false,
+              outputConfidenceMasks: true
+            });
+          }
+          return aiSegmenterInstance;
+        })();
+
+        try {
+          return await aiSegmenterPromise;
+        } catch (err) {
+          aiSegmenterPromise = null;
+          throw err;
+        }
+      }
+
+      /**
+       * Zero-dependency pure Canvas 2D edge-aware geodesic portrait cutout.
+       * Works 100% offline & under file:// with no external network requests.
+       */
+      function computeLocalRawMask(sourceCanvas) {
+        const maxSide = 360;
+        const scale = Math.min(1, maxSide / Math.max(sourceCanvas.width, sourceCanvas.height));
+        const w = Math.max(16, Math.round(sourceCanvas.width * scale));
+        const h = Math.max(16, Math.round(sourceCanvas.height * scale));
+
+        const work = document.createElement("canvas");
+        work.width = w;
+        work.height = h;
+        const wCtx = work.getContext("2d", { willReadFrequently: true });
+        wCtx.drawImage(sourceCanvas, 0, 0, w, h);
+        const rgba = wCtx.getImageData(0, 0, w, h).data;
+        const n = w * h;
+
+        const rArr = new Uint8Array(n);
+        const gArr = new Uint8Array(n);
+        const bArr = new Uint8Array(n);
+        const lum = new Float32Array(n);
+        for (let i = 0; i < n; i++) {
+          const p = i * 4;
+          rArr[i] = rgba[p];
+          gArr[i] = rgba[p + 1];
+          bArr[i] = rgba[p + 2];
+          lum[i] = 0.299 * rgba[p] + 0.587 * rgba[p + 1] + 0.114 * rgba[p + 2];
+        }
+
+        // Sample outer perimeter strips (top, upper-left, upper-right) into wall color clusters
+        const clusters = [];
+        const addSample = (idx) => {
+          const r = rArr[idx], g = gArr[idx], b = bArr[idx];
+          for (let c = 0; c < clusters.length; c++) {
+            const cl = clusters[c];
+            const d = Math.abs(r - cl[0]) + Math.abs(g - cl[1]) + Math.abs(b - cl[2]);
+            if (d < 42) return;
+          }
+          if (clusters.length < 14) clusters.push([r, g, b]);
+        };
+        const topBand = Math.max(2, Math.round(h * 0.05));
+        const sideBand = Math.max(2, Math.round(w * 0.05));
+        const maxSideY = Math.round(h * 0.78);
+        for (let y = 0; y < maxSideY; y += 2) {
+          for (let x = 0; x < w; x += 2) {
+            if (y < topBand || x < sideBand || x >= w - sideBand) {
+              addSample(y * w + x);
+            }
+          }
+        }
+
+        // Sobel gradient magnitude
+        const sobel = new Uint8Array(n);
+        for (let y = 1; y < h - 1; y++) {
+          const row = y * w;
+          for (let x = 1; x < w - 1; x++) {
+            const idx = row + x;
+            const gx =
+              -lum[idx - w - 1] + lum[idx - w + 1] -
+              2 * lum[idx - 1] + 2 * lum[idx + 1] -
+              lum[idx + w - 1] + lum[idx + w + 1];
+            const gy =
+              -lum[idx - w - 1] - 2 * lum[idx - w] - lum[idx - w + 1] +
+              lum[idx + w - 1] + 2 * lum[idx + w] + lum[idx + w + 1];
+            const mag = Math.min(255, Math.round(Math.hypot(gx, gy) * 0.35));
+            sobel[idx] = mag;
+          }
+        }
+
+        // Geodesic Dijkstra from outer borders via compact binary min-heap
+        const INF = 1e9;
+        const dist = new Int32Array(n);
+        dist.fill(INF);
+
+        let heapSize = 0;
+        const visited = new Uint8Array(n);
+        const heapNode = new Int32Array(n * 4);
+        const heapCost = new Int32Array(n * 4);
+        const pushHeap = (node, cost) => {
+          if (heapSize >= heapNode.length) return;
+          let i = heapSize++;
+          heapNode[i] = node;
+          heapCost[i] = cost;
+          while (i > 0) {
+            const parent = (i - 1) >> 1;
+            if (heapCost[parent] <= cost) break;
+            heapNode[i] = heapNode[parent];
+            heapCost[i] = heapCost[parent];
+            i = parent;
+          }
+          heapNode[i] = node;
+          heapCost[i] = cost;
+        };
+
+        for (let x = 0; x < w; x++) {
+          dist[x] = 0;
+          pushHeap(x, 0);
+        }
+        for (let y = 1; y < Math.round(h * 0.85); y++) {
+          const lIdx = y * w;
+          const rIdx = lIdx + (w - 1);
+          dist[lIdx] = 0; pushHeap(lIdx, 0);
+          dist[rIdx] = 0; pushHeap(rIdx, 0);
+        }
+
+        const minBgClusterDist = (idx) => {
+          const r = rArr[idx], g = gArr[idx], b = bArr[idx];
+          let best = 765;
+          for (let c = 0; c < clusters.length; c++) {
+            const cl = clusters[c];
+            const d = Math.abs(r - cl[0]) + Math.abs(g - cl[1]) + Math.abs(b - cl[2]);
+            if (d < best) best = d;
+          }
+          return best / 3;
+        };
+
+        const dx = [-1, 1, 0, 0];
+        const dy = [0, 0, -1, 1];
+
+        while (heapSize > 0) {
+          const u = heapNode[0];
+          const uCost = heapCost[0];
+          const last = --heapSize;
+          if (last > 0) {
+            const rn = heapNode[last];
+            const rc = heapCost[last];
+            let i = 0;
+            while (true) {
+              let left = (i << 1) + 1;
+              if (left >= last) break;
+              let right = left + 1;
+              let minChild = (right < last && heapCost[right] < heapCost[left]) ? right : left;
+              if (rc <= heapCost[minChild]) break;
+              heapNode[i] = heapNode[minChild];
+              heapCost[i] = heapCost[minChild];
+              i = minChild;
+            }
+            heapNode[i] = rn;
+            heapCost[i] = rc;
+          }
+
+          if (visited[u] || uCost > dist[u]) continue;
+          visited[u] = 1;
+          const ux = u % w;
+          const uy = (u - ux) / w;
+
+          for (let k = 0; k < 4; k++) {
+            const vx = ux + dx[k];
+            const vy = uy + dy[k];
+            if (vx < 0 || vx >= w || vy < 0 || vy >= h) continue;
+            const v = vy * w + vx;
+            if (visited[v]) continue;
+
+            const dLocal =
+              (Math.abs(rArr[u] - rArr[v]) +
+                Math.abs(gArr[u] - gArr[v]) +
+                Math.abs(bArr[u] - bArr[v])) / 3;
+            const bgDev = minBgClusterDist(v);
+            const edge = sobel[v];
+
+            // Protect central face & neck core without encroaching on background halo
+            const nx = (vx / w - 0.5) / 0.11;
+            const ny = (vy / h - 0.54) / 0.24;
+            const inPortraitCore = nx * nx + ny * ny < 1.0 ? 22 : 0;
+
+            let step = 0;
+            if (dLocal > 5 || bgDev > 16 || edge > 8 || inPortraitCore > 0) {
+              step = Math.round(dLocal * 0.85 + edge * 1.55 + bgDev * 0.35 + inPortraitCore);
+            }
+            const nextCost = uCost + step;
+            if (nextCost < dist[v] && nextCost < 5000) {
+              dist[v] = nextCost;
+              pushHeap(v, nextCost);
+            }
+          }
+        }
+
+        const scores = new Float32Array(n);
+        for (let i = 0; i < n; i++) {
+          scores[i] = clamp(dist[i] / 210, 0, 1);
+        }
+        return { w, h, scores };
+      }
+
+      async function computeAiRawMask(sourceCanvas) {
+        const segmenter = await getAiSegmenter();
+        const maxSide = 768;
+        const scale = Math.min(1, maxSide / Math.max(sourceCanvas.width, sourceCanvas.height));
+        const w = Math.max(16, Math.round(sourceCanvas.width * scale));
+        const h = Math.max(16, Math.round(sourceCanvas.height * scale));
+
+        const work = document.createElement("canvas");
+        work.width = w;
+        work.height = h;
+        work.getContext("2d").drawImage(sourceCanvas, 0, 0, w, h);
+
+        const result = segmenter.segment(work);
+        try {
+          const masks = result.confidenceMasks;
+          if (!masks || masks.length === 0) {
+            throw new Error("Empty AI mask");
+          }
+          const labels = typeof segmenter.getLabels === "function" ? segmenter.getLabels() : [];
+          let personIdx = labels.findIndex((lbl) => /person|selfie|foreground/i.test(lbl));
+          if (personIdx < 0) {
+            personIdx = masks.length > 1 ? 1 : 0;
+          }
+          const rawFloat = masks[personIdx].getAsFloat32Array();
+          const scores = new Float32Array(rawFloat.length);
+          scores.set(rawFloat);
+          return { w: masks[personIdx].width || w, h: masks[personIdx].height || h, scores };
+        } finally {
+          if (typeof result.close === "function") result.close();
+        }
+      }
+
+      function boxBlurAlpha(alpha, w, h, radius) {
+        if (radius <= 0) return alpha;
+        const tmp = new Uint8ClampedArray(alpha.length);
+        const out = new Uint8ClampedArray(alpha.length);
+        const win = radius * 2 + 1;
+
+        // Horizontal pass
+        for (let y = 0; y < h; y++) {
+          const row = y * w;
+          let sum = 0;
+          for (let dx = -radius; dx <= radius; dx++) {
+            sum += alpha[row + clamp(dx, 0, w - 1)];
+          }
+          for (let x = 0; x < w; x++) {
+            tmp[row + x] = Math.round(sum / win);
+            const left = clamp(x - radius, 0, w - 1);
+            const right = clamp(x + radius + 1, 0, w - 1);
+            sum += alpha[row + right] - alpha[row + left];
+          }
+        }
+        // Vertical pass
+        for (let x = 0; x < w; x++) {
+          let sum = 0;
+          for (let dy = -radius; dy <= radius; dy++) {
+            sum += tmp[clamp(dy, 0, h - 1) * w + x];
+          }
+          for (let y = 0; y < h; y++) {
+            out[y * w + x] = Math.round(sum / win);
+            const top = clamp(y - radius, 0, h - 1);
+            const bot = clamp(y + radius + 1, 0, h - 1);
+            sum += tmp[bot * w + x] - tmp[top * w + x];
+          }
+        }
+        return out;
+      }
+
+      function rebuildActiveAlphaMaskCanvas() {
+        const raw =
+          state.bgEngine === "local"
+            ? state.localRawMask
+            : state.bgEngine === "ai"
+            ? state.aiRawMask
+            : state.aiRawMask || state.localRawMask;
+
+        if (!raw) {
+          state.activeMaskCanvas = null;
+          return;
+        }
+
+        const { w, h, scores } = raw;
+        const n = w * h;
+        let alpha = new Uint8ClampedArray(n);
+        const cutoff = clamp(0.5 - state.bgSensitivity * 0.012, 0.08, 0.92);
+        const halfBand = 0.09;
+        const lo = cutoff - halfBand;
+        const hi = cutoff + halfBand;
+
+        for (let i = 0; i < n; i++) {
+          const s = scores[i];
+          if (s <= lo) alpha[i] = 0;
+          else if (s >= hi) alpha[i] = 255;
+          else {
+            const t = (s - lo) / (hi - lo);
+            alpha[i] = Math.round((t * t * (3 - 2 * t)) * 255);
+          }
+        }
+
+        // Feather edges softly via separable box blur
+        const radius = Math.round(state.bgFeather * 1.4);
+        if (radius > 0) {
+          alpha = boxBlurAlpha(alpha, w, h, radius);
+        }
+
+        const maskCanvas = document.createElement("canvas");
+        maskCanvas.width = w;
+        maskCanvas.height = h;
+        const mCtx = maskCanvas.getContext("2d");
+        const imgData = mCtx.createImageData(w, h);
+        const d = imgData.data;
+        for (let i = 0; i < n; i++) {
+          const p = i * 4;
+          d[p] = 255;
+          d[p + 1] = 255;
+          d[p + 2] = 255;
+          d[p + 3] = alpha[i];
+        }
+        mCtx.putImageData(imgData, 0, 0);
+        state.activeMaskCanvas = maskCanvas;
+      }
+
+      async function updateBackgroundSegmentation() {
+        if (!state.bgReplace || !state.sourceCanvas) {
+          state.activeMaskCanvas = null;
+          state.activeBgEngineUsed = "";
+          updateBgStatusUI();
+          rebuildTonedPreviewProxy();
+          scheduleRenderAll();
+          return;
+        }
+
+        const jobToken = ++state.bgJobToken;
+
+        // 1. Instant local cutout when engine is "local" or as immediate preview in "auto"
+        if (state.bgEngine === "local" || (state.bgEngine === "auto" && !state.aiRawMask)) {
+          if (!state.localRawMask) {
+            state.localRawMask = computeLocalRawMask(state.sourceCanvas);
+          }
+          state.activeBgEngineUsed = "local";
+          rebuildActiveAlphaMaskCanvas();
+          updateBgStatusUI();
+          rebuildTonedPreviewProxy();
+          scheduleRenderAll();
+        }
+
+        // 2. In-browser MediaPipe AI Portrait Mask when engine is "ai" or "auto"
+        if (state.bgEngine === "ai" || state.bgEngine === "auto") {
+          if (!state.aiRawMask) {
+            dom.bgStatusBadge.textContent = "Loading AI...";
+            try {
+              const aiMask = await computeAiRawMask(state.sourceCanvas);
+              if (jobToken !== state.bgJobToken) return;
+              state.aiRawMask = aiMask;
+            } catch (err) {
+              if (jobToken !== state.bgJobToken) return;
+              if (!state.localRawMask) {
+                state.localRawMask = computeLocalRawMask(state.sourceCanvas);
+              }
+              state.activeBgEngineUsed = "local-fallback";
+              rebuildActiveAlphaMaskCanvas();
+              updateBgStatusUI();
+              rebuildTonedPreviewProxy();
+              scheduleRenderAll();
+              if (state.bgEngine === "ai") {
+                showToast("AI mask unavailable offline — using Offline Wall Cutout");
+              }
+              return;
+            }
+          }
+          if (jobToken !== state.bgJobToken) return;
+          state.activeBgEngineUsed = "ai";
+          rebuildActiveAlphaMaskCanvas();
+          updateBgStatusUI();
+          rebuildTonedPreviewProxy();
+          scheduleRenderAll();
+        }
+      }
+
+      function updateBgStatusUI() {
+        if (!state.bgReplace) {
+          dom.bgStatusBadge.textContent = "Off";
+          return;
+        }
+        if (state.activeBgEngineUsed === "ai") {
+          dom.bgStatusBadge.textContent = "AI Mask";
+          dom.bgNote.textContent = "AI Portrait Mask active (in-browser WASM) · Photos stay local.";
+        } else if (state.activeBgEngineUsed === "local-fallback") {
+          dom.bgStatusBadge.textContent = "Offline Cutout";
+          dom.bgNote.textContent = "Using built-in Offline Wall Cutout (AI model unreachable).";
+        } else if (state.activeBgEngineUsed === "local") {
+          dom.bgStatusBadge.textContent = "Offline Cutout";
+          dom.bgNote.textContent = "Zero-network Canvas cutout active · Works 100% offline.";
+        } else {
+          dom.bgStatusBadge.textContent = "Ready";
+        }
+      }
+
       function rebuildPreviewSourceProxy() {
         if (!state.sourceCanvas) {
           state.previewSourceCanvas = null;
@@ -1938,6 +2497,49 @@
         if (!state.tonedPreviewCanvas) {
           state.tonedPreviewCanvas = document.createElement("canvas");
         }
+
+        if (state.bgReplace && state.activeMaskCanvas) {
+          const w = state.previewSourceCanvas.width;
+          const h = state.previewSourceCanvas.height;
+          // Apply color/exposure tone to person foreground before compositing onto pure bgColor
+          const fgCanvas = document.createElement("canvas");
+          applyToneAndSharpen(state.previewSourceCanvas, fgCanvas, {
+            brightness: state.brightness,
+            contrast: state.contrast,
+            warmth: state.warmth,
+            sharpen: false
+          });
+          const fgCtx = fgCanvas.getContext("2d");
+          fgCtx.save();
+          fgCtx.globalCompositeOperation = "destination-in";
+          fgCtx.imageSmoothingEnabled = true;
+          fgCtx.imageSmoothingQuality = "high";
+          fgCtx.drawImage(state.activeMaskCanvas, 0, 0, w, h);
+          fgCtx.restore();
+
+          const comp = document.createElement("canvas");
+          comp.width = w;
+          comp.height = h;
+          const cCtx = comp.getContext("2d");
+          cCtx.fillStyle = state.bgColor;
+          cCtx.fillRect(0, 0, w, h);
+          cCtx.drawImage(fgCanvas, 0, 0);
+
+          if (state.sharpen) {
+            applyToneAndSharpen(comp, state.tonedPreviewCanvas, {
+              brightness: 0,
+              contrast: 0,
+              warmth: 0,
+              sharpen: true
+            });
+          } else {
+            state.tonedPreviewCanvas.width = w;
+            state.tonedPreviewCanvas.height = h;
+            state.tonedPreviewCanvas.getContext("2d").drawImage(comp, 0, 0);
+          }
+          return;
+        }
+
         applyToneAndSharpen(state.previewSourceCanvas, state.tonedPreviewCanvas, {
           brightness: state.brightness,
           contrast: state.contrast,
@@ -1951,39 +2553,98 @@
        * Used both for the 300 DPI master tile and high-speed preview tile.
        */
       function renderCroppedTileCanvas(targetW, targetH, useFullSource = true) {
+        const activeBgColor = state.bgReplace && state.activeMaskCanvas ? state.bgColor : "#FFFFFF";
         const out = document.createElement("canvas");
         out.width = targetW;
         out.height = targetH;
         const ctx = out.getContext("2d");
 
-        // Studio white backdrop inside tile
-        ctx.fillStyle = "#FFFFFF";
+        ctx.fillStyle = activeBgColor;
         ctx.fillRect(0, 0, targetW, targetH);
 
         const src = useFullSource ? state.sourceCanvas : state.tonedPreviewCanvas;
         if (!src) return out;
-
-        const rawTile = document.createElement("canvas");
-        rawTile.width = targetW;
-        rawTile.height = targetH;
-        const rCtx = rawTile.getContext("2d");
-        rCtx.fillStyle = "#FFFFFF";
-        rCtx.fillRect(0, 0, targetW, targetH);
-        rCtx.imageSmoothingEnabled = true;
-        rCtx.imageSmoothingQuality = "high";
 
         const srcW = src.width;
         const srcH = src.height;
         const coverScale = Math.max(targetW / srcW, targetH / srcH);
         const drawScale = coverScale * state.zoom;
 
-        rCtx.save();
-        rCtx.translate(targetW * (0.5 + state.panX), targetH * (0.5 + state.panY));
-        rCtx.rotate((state.tiltDeg * Math.PI) / 180);
-        rCtx.scale(state.flipH ? -1 : 1, 1);
-        rCtx.scale(drawScale, drawScale);
-        rCtx.drawImage(src, -srcW / 2, -srcH / 2);
-        rCtx.restore();
+        const drawTransformed = (targetCtx, imgCanvas, imgW, imgH, imgScale) => {
+          targetCtx.save();
+          targetCtx.translate(targetW * (0.5 + state.panX), targetH * (0.5 + state.panY));
+          targetCtx.rotate((state.tiltDeg * Math.PI) / 180);
+          targetCtx.scale(state.flipH ? -1 : 1, 1);
+          targetCtx.scale(imgScale, imgScale);
+          targetCtx.drawImage(imgCanvas, -imgW / 2, -imgH / 2);
+          targetCtx.restore();
+        };
+
+        if (useFullSource && state.bgReplace && state.activeMaskCanvas) {
+          // 1. Render transformed foreground pixels and tone-adjust subject only
+          const fgTile = document.createElement("canvas");
+          fgTile.width = targetW;
+          fgTile.height = targetH;
+          const fCtx = fgTile.getContext("2d");
+          fCtx.imageSmoothingEnabled = true;
+          fCtx.imageSmoothingQuality = "high";
+          drawTransformed(fCtx, src, srcW, srcH, drawScale);
+
+          const tonedFg = document.createElement("canvas");
+          applyToneAndSharpen(fgTile, tonedFg, {
+            brightness: state.brightness,
+            contrast: state.contrast,
+            warmth: state.warmth,
+            sharpen: false
+          });
+
+          // 2. Transform the alpha mask identically so edges align pixel-for-pixel
+          const m = state.activeMaskCanvas;
+          const maskTile = document.createElement("canvas");
+          maskTile.width = targetW;
+          maskTile.height = targetH;
+          const mCtx = maskTile.getContext("2d");
+          mCtx.imageSmoothingEnabled = true;
+          mCtx.imageSmoothingQuality = "high";
+          const maskScale = drawScale * (srcW / m.width);
+          drawTransformed(mCtx, m, m.width, m.height, maskScale);
+
+          const tfCtx = tonedFg.getContext("2d");
+          tfCtx.save();
+          tfCtx.globalCompositeOperation = "destination-in";
+          tfCtx.drawImage(maskTile, 0, 0);
+          tfCtx.restore();
+
+          // 3. Composite masked subject over pure replacement background
+          const compTile = document.createElement("canvas");
+          compTile.width = targetW;
+          compTile.height = targetH;
+          const cCtx = compTile.getContext("2d");
+          cCtx.fillStyle = activeBgColor;
+          cCtx.fillRect(0, 0, targetW, targetH);
+          cCtx.drawImage(tonedFg, 0, 0);
+
+          if (state.sharpen) {
+            applyToneAndSharpen(compTile, out, {
+              brightness: 0,
+              contrast: 0,
+              warmth: 0,
+              sharpen: true
+            });
+            return out;
+          }
+          return compTile;
+        }
+
+        const rawTile = document.createElement("canvas");
+        rawTile.width = targetW;
+        rawTile.height = targetH;
+        const rCtx = rawTile.getContext("2d");
+        rCtx.fillStyle = activeBgColor;
+        rCtx.fillRect(0, 0, targetW, targetH);
+        rCtx.imageSmoothingEnabled = true;
+        rCtx.imageSmoothingQuality = "high";
+        drawTransformed(rCtx, src, srcW, srcH, drawScale);
 
         if (useFullSource) {
           applyToneAndSharpen(rawTile, out, {
@@ -2134,10 +2795,11 @@
 
         const box = getCropBoxRect(cssW, cssH);
         const img = state.tonedPreviewCanvas;
+        const activeBgColor = state.bgReplace && state.activeMaskCanvas ? state.bgColor : "#FFFFFF";
 
         if (img) {
-          // 1. White backdrop inside crop frame
-          ctx.fillStyle = "#FFFFFF";
+          // 1. Studio backdrop inside crop frame
+          ctx.fillStyle = activeBgColor;
           ctx.fillRect(box.x, box.y, box.w, box.h);
 
           const srcW = img.width;
@@ -2166,7 +2828,7 @@
           ctx.beginPath();
           ctx.rect(box.x, box.y, box.w, box.h);
           ctx.clip();
-          ctx.fillStyle = "#FFFFFF";
+          ctx.fillStyle = activeBgColor;
           ctx.fillRect(box.x, box.y, box.w, box.h);
           drawTransformedImage();
           ctx.restore();
@@ -2789,7 +3451,7 @@
       async function handleExport(format) {
         if (!state.sourceCanvas) return;
         const btn = format === "png" ? dom.exportPngBtn : dom.exportJpgBtn;
-        const origText = btn.textContent;
+        const origHTML = btn.innerHTML;
         btn.disabled = true;
         btn.textContent = "Rendering 300 DPI...";
 
@@ -2813,7 +3475,7 @@
           showToast(`Export failed: ${err.message}`);
         } finally {
           btn.disabled = false;
-          btn.textContent = origText;
+          btn.innerHTML = origHTML;
         }
       }
 
@@ -2869,8 +3531,17 @@
         dom.fileDims.textContent = `${canvas.width}×${canvas.height}`;
         dom.exifBadge.textContent = exifLabel;
 
+        // Invalidate cached segmentation masks for new portrait
+        state.localRawMask = null;
+        state.aiRawMask = null;
+        state.activeMaskCanvas = null;
+
         rebuildPreviewSourceProxy();
         scheduleRenderAll();
+
+        if (state.bgReplace) {
+          updateBackgroundSegmentation();
+        }
       }
 
       async function handleFileUpload(file) {
@@ -3082,6 +3753,61 @@
         scheduleRenderAll();
       });
       dom.resetCropBtn.addEventListener("click", resetCropControls);
+
+      // Automatic Background Replacement controls
+      const setActiveBgColor = (hex) => {
+        const cleanHex = hex.toUpperCase();
+        state.bgColor = cleanHex;
+        dom.bgColorPicker.value = cleanHex;
+        dom.bgHexChip.textContent = cleanHex;
+        dom.bgSwatches.querySelectorAll(".bg-swatch").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.color.toUpperCase() === cleanHex);
+        });
+        if (state.bgReplace) {
+          rebuildTonedPreviewProxy();
+          scheduleRenderAll();
+        }
+      };
+
+      dom.toggleBgReplace.addEventListener("change", () => {
+        state.bgReplace = dom.toggleBgReplace.checked;
+        dom.bgControlsWrap.style.display = state.bgReplace ? "flex" : "none";
+        updateBackgroundSegmentation();
+      });
+
+      dom.bgEngineSelect.addEventListener("change", () => {
+        state.bgEngine = dom.bgEngineSelect.value;
+        updateBackgroundSegmentation();
+      });
+
+      dom.bgSwatches.querySelectorAll(".bg-swatch").forEach((btn) => {
+        btn.addEventListener("click", () => setActiveBgColor(btn.dataset.color));
+      });
+      dom.bgColorPicker.addEventListener("input", () => setActiveBgColor(dom.bgColorPicker.value));
+
+      let maskRefineTimer = null;
+      const scheduleMaskRefine = () => {
+        clearTimeout(maskRefineTimer);
+        maskRefineTimer = setTimeout(() => {
+          if (!state.bgReplace || !state.sourceCanvas) return;
+          rebuildActiveAlphaMaskCanvas();
+          rebuildTonedPreviewProxy();
+          scheduleRenderAll();
+        }, 16);
+      };
+
+      dom.bgSensitivitySlider.addEventListener("input", () => {
+        state.bgSensitivity = parseInt(dom.bgSensitivitySlider.value, 10);
+        dom.bgSensitivityVal.textContent =
+          state.bgSensitivity > 0 ? `+${state.bgSensitivity}` : `${state.bgSensitivity}`;
+        scheduleMaskRefine();
+      });
+
+      dom.bgFeatherSlider.addEventListener("input", () => {
+        state.bgFeather = parseFloat(dom.bgFeatherSlider.value);
+        dom.bgFeatherVal.textContent = `${state.bgFeather.toFixed(1)} px`;
+        scheduleMaskRefine();
+      });
 
       // Tone & Studio Polish controls
       dom.brightnessSlider.addEventListener("input", () => {
